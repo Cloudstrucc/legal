@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Authorisation callback — Cloudstrucc Inc.</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .box{background:#f6f8f8;border:1px solid var(--line);border-radius:4px;padding:.85rem 1rem;
+       font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;
+       word-break:break-all;margin:.75rem 0}
+  .btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:4px;
+       padding:.6rem 1.1rem;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none}
+  .btn.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+  .bad{border-left-color:#b3261e;background:#fdf4f3}
+  .ok{color:var(--acc);font-size:.875rem;margin-left:.6rem}
+  .hide{display:none}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+<div class="brand">Cloudstrucc<span>.</span></div>
+<div class="sub">Cloudstrucc Inc. — Ontario, Canada</div>
+</header>
+
+<h1>Authorisation callback</h1>
+
+<div id="ok" class="hide">
+  <p>QuickBooks sent an authorisation code back. Copy it and paste it into the
+     application to finish connecting.</p>
+  <div class="box" id="payload"></div>
+  <p>
+    <button class="btn" id="copy" type="button">Copy</button>
+    <a class="btn sec" id="open" href="http://localhost:3000/qbo/paste">Open the app</a>
+    <span class="ok hide" id="copied">Copied.</span>
+  </p>
+  <div class="note">
+    This code expires in about ten minutes and can be used once. It cannot be
+    used on its own: the exchange also requires a client secret, which never
+    leaves the machine the application runs on.
+  </div>
+</div>
+
+<div id="err" class="hide">
+  <p>QuickBooks refused the connection.</p>
+  <div class="box bad" id="errbody"></div>
+  <p>Start again from the application rather than reloading this page.</p>
+</div>
+
+<div id="idle" class="hide">
+  <p>This page has nothing to show. It is the redirect target Intuit requires
+     for Cloudstrucc Inc.'s private QuickBooks integration, and it only displays
+     something when Intuit sends you here after an authorisation.</p>
+  <p>Intuit's production environment will not accept a <code>localhost</code>
+     redirect URI. The application it serves runs only on the company's own
+     machine and is not reachable from the internet, so the authorisation code
+     is carried across by hand.</p>
+</div>
+
+<div class="note">
+  This page is static. It sends nothing anywhere, stores nothing, sets no
+  cookies and loads no third-party script. Everything it shows is read from the
+  address bar in your own browser.
+</div>
+
+<footer>Cloudstrucc Inc. &middot; Ontario, Canada &middot;
+  <a href="./">Internal applications</a></footer>
+</div>
+
+<script>
+(function () {
+  var show = function (id) { document.getElementById(id).classList.remove('hide'); };
+  var qs = window.location.search.replace(/^\?/, '');
+  var p = new URLSearchParams(qs);
+
+  if (p.get('error')) {
+    document.getElementById('errbody').textContent =
+      p.get('error') + (p.get('error_description') ? ' — ' + p.get('error_description') : '');
+    show('err');
+    return;
+  }
+
+  if (!p.get('code') || !p.get('realmId')) { show('idle'); return; }
+
+  document.getElementById('payload').textContent = qs;
+  show('ok');
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var done = function () { document.getElementById('copied').classList.remove('hide'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(qs).then(done, function () { select(); });
+    } else { select(); }
+    function select() {
+      var r = document.createRange();
+      r.selectNodeContents(document.getElementById('payload'));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+  });
+})();
+</script>
+</body></html>
